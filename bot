@@ -1,0 +1,42 @@
+import requests
+from bs4 import BeautifulSoup
+import time
+import os
+
+URLS = {
+    "Fnac": "https://www.fnac.com/SearchResult/ResultList.aspx?Search=etb+pokemon",
+    "Micromania": "https://www.micromania.fr/search?q=pokemon+etb",
+    "KingJouet": "https://www.king-jouet.com/recherche?q=pokemon",
+    "JoueClub": "https://www.joueclub.fr/catalogsearch/result/?q=pokemon"
+}
+
+KEYWORDS = ["etb", "elite trainer box"]
+STOCK_WORDS = ["ajouter au panier", "disponible", "en stock"]
+
+TOKEN = os.getenv("TOKEN")
+CHAT_ID = os.getenv("CHAT_ID")
+
+def send_telegram(msg):
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    requests.post(url, data={"chat_id": CHAT_ID, "text": msg})
+
+def check_site(name, url):
+    headers = {"User-Agent": "Mozilla/5.0"}
+    r = requests.get(url, headers=headers, timeout=10)
+    soup = BeautifulSoup(r.text, "html.parser")
+
+    text = soup.text.lower()
+
+    if any(k in text for k in KEYWORDS) and any(s in text for s in STOCK_WORDS):
+        return True
+    return False
+
+while True:
+    for name, url in URLS.items():
+        try:
+            if check_site(name, url):
+                send_telegram(f"🔥 RESTOCK ETB sur {name} !")
+        except:
+            pass
+
+    time.sleep(15)
